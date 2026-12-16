@@ -1,0 +1,51 @@
+{
+  "model": "XGBoost",
+  "fitur": [
+    "jam",
+    "slot",
+    "hari",
+    "weekend",
+    "precipitation_mm",
+    "ruas_P01",
+    "ruas_P02",
+    "ruas_P03",
+    "ruas_P04",
+    "ruas_P05",
+    "ruas_P06",
+    "ruas_P07",
+    "ruas_P08",
+    "ruas_P09",
+    "ruas_P10",
+    "ruas_P11",
+    "ruas_P12"
+  ],
+  "kelas": [
+    "Lancar",
+    "Padat",
+    "Macet"
+  ],
+  "label_angka": true,
+  "parameter": {
+    "learning_rate": 0.05,
+    "max_depth": 8,
+    "n_estimators": 200
+  },
+  "skor_test": {
+    "accuracy": 0.8318,
+    "f1_macro": 0.736,
+    "f1_macet": 0.5896
+  },
+  "feature_importance": {
+    "ruas": 0.8407999873161316,
+    "jam": 0.06069999933242798,
+    "slot": 0.05350000038743019,
+    "hari": 0.034299999475479126,
+    "precipitation_mm": 0.010700000450015068,
+    "weekend": 0.0
+  },
+  "versi": {
+    "pandas": "2.2.3",
+    "scikit-learn": "1.6.1",
+    "xgboost": "3.4.1"
+  }
+}
