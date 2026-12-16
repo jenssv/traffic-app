@@ -3,8 +3,6 @@
 Aplikasi web (Streamlit) untuk merencanakan jam berangkat di 12 koridor utama Jakarta.
 Model XGBoost memprediksi kondisi lalu lintas (Lancar / Padat / Macet) dari jam, hari, ruas, dan curah hujan.
 
-Final Project Artificial Intelligence (COMP6065001), BINUS School of Computer Science.
-
 ## Isi folder
 
 | File | Fungsi |
