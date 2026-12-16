@@ -367,19 +367,56 @@ with tab_peta:
     hasil_peta = prediksi([buat_fitur(p, hari_idx, waktu.hour, menit, hujan_mm) for p in RUAS["point_id"]])
     peta_df = pd.concat([RUAS.reset_index(drop=True), hasil_peta], axis=1)
 
-    peta = folium.Map(location=[-6.215, 106.815], zoom_start=12, tiles="CartoDB positron", control_scale=True)
+    # Basemap tanpa API key (CARTO sekarang wajib API key). Esri abu-abu sebagai default, OSM sebagai cadangan.
+    peta = folium.Map(location=[-6.215, 106.815], zoom_start=12, tiles=None, control_scale=True)
+    folium.TileLayer(
+        tiles="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+        attr="Tiles &copy; Esri", name="Peta abu-abu",
+    ).add_to(peta)
+    folium.TileLayer("OpenStreetMap", name="OpenStreetMap").add_to(peta)
+
     for _, r in peta_df.iterrows():
+        dipilih = r["point_id"] == pilih_ruas
+        warna = WARNA[r["kondisi"]]
+        popup_html = (
+            f"<div style='font-family:sans-serif;font-size:13px;min-width:210px'>"
+            f"<b>{r['point_id']} · {r['name']}</b><br>"
+            f"Kondisi: <b style='color:{warna}'>{r['kondisi']}</b> (yakin {r['yakin']*100:.0f}%)<br>"
+            f"Skor risiko: <b>{r['risiko']:.0f}</b>/100<hr style='margin:4px 0'>"
+            f"Lancar {r['Lancar']*100:.0f}% · Padat {r['Padat']*100:.0f}% · Macet {r['Macet']*100:.0f}%</div>"
+        )
+        # lingkaran: ukuran mengikuti skor risiko
         folium.CircleMarker(
             location=[r["lat"], r["lon"]],
-            radius=11 if r["point_id"] == pilih_ruas else 8,
-            color="#ffffff",
-            weight=2,
-            fill=True,
-            fill_color=WARNA[r["kondisi"]],
-            fill_opacity=0.95,
+            radius=7 + r["risiko"] / 12 + (3 if dipilih else 0),
+            color="#111111" if dipilih else "#ffffff",
+            weight=3 if dipilih else 2,
+            fill=True, fill_color=warna, fill_opacity=0.9,
             tooltip=f"{r['point_id']} · {r['name']}: {r['kondisi']} (risiko {r['risiko']:.0f})",
+            popup=folium.Popup(popup_html, max_width=300),
         ).add_to(peta)
-    st_folium(peta, height=470, use_container_width=True, returned_objects=[])  # parameter milik streamlit-folium
+        # label ID permanen di samping titik
+        folium.Marker(
+            location=[r["lat"], r["lon"]],
+            icon=folium.DivIcon(
+                icon_size=(40, 18), icon_anchor=(-12, 9),
+                html=f"<div style='font:600 12px sans-serif;color:#222;text-shadow:0 0 3px #fff,0 0 3px #fff'>{r['point_id']}</div>",
+            ),
+        ).add_to(peta)
+
+    legenda = (
+        "<div style='position:fixed;bottom:24px;left:24px;z-index:9999;background:white;padding:8px 12px;"
+        "border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.3);font:13px sans-serif;line-height:1.7'>"
+        "<b>Kondisi</b><br>"
+        + "".join(
+            f"<span style='display:inline-block;width:12px;height:12px;border-radius:50%;background:{WARNA[k]};"
+            f"margin-right:6px;vertical-align:middle'></span>{k}<br>" for k in ["Lancar", "Padat", "Macet"]
+        )
+        + "<span style='color:#666'>Ukuran = skor risiko</span></div>"
+    )
+    peta.get_root().html.add_child(folium.Element(legenda))
+    folium.LayerControl(collapsed=True).add_to(peta)
+    st_folium(peta, height=520, use_container_width=True, returned_objects=[])  # parameter milik streamlit-folium
 
     st.dataframe(
         peta_df[["point_id", "name", "kondisi", "risiko"]]
